@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.1 (2026-11-30)
+
+### Fixed
+
+- `toArray` and `addWritingStream` on an already consumed Stream threw
+  `"Stream already consumed"` synchronously despite returning a Promise, so
+  `stream.toArray().catch(handle)` missed it. They now reject, like `forEach` already
+  did. Transformations and `Merge`/`MergeInOrder` still throw synchronously.
+
 ## 2.0.0 (2026-07-31)
 
 ### Breaking changes

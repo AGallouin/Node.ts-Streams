@@ -1,10 +1,36 @@
 import { Stream } from "../streams";
 
-test("consuming a Stream twice throws instead of silently returning nothing", async () => {
+test("consuming a Stream twice rejects instead of silently returning nothing", async () => {
   const stream = Stream.FromArray([1, 2, 3]);
 
   expect(await stream.toArray()).toEqual([1, 2, 3]);
-  expect(() => stream.toArray()).toThrow("already consumed");
+  await expect(stream.toArray()).rejects.toThrow("already consumed");
+});
+
+test("promise-returning consumers reject on a consumed Stream instead of throwing", async () => {
+  const stream = Stream.FromArray([1, 2, 3]);
+  await stream.toArray();
+
+  const consumers = [
+    () => stream.toArray(),
+    () => stream.forEach(() => undefined),
+    () => stream.addWritingStream((_, __, next) => next()),
+  ];
+  for (const consume of consumers) {
+    let promise: Promise<unknown> | undefined;
+    expect(() => {
+      promise = consume();
+    }).not.toThrow();
+    await expect(promise).rejects.toThrow("already consumed");
+  }
+});
+
+test("a second toArray called synchronously after the first still rejects", async () => {
+  const stream = Stream.FromArray([1, 2, 3]);
+  const first = stream.toArray();
+
+  await expect(stream.toArray()).rejects.toThrow("already consumed");
+  expect(await first).toEqual([1, 2, 3]);
 });
 
 test("flatMap on a consumed Stream throws without breaking the first consumer", async () => {

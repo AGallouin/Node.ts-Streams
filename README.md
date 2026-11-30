@@ -86,7 +86,9 @@ Pushing after `end()` throws: `end()` marks the stream complete, `destroy()` abo
 
 Transformations return a new `Stream`, so they chain. A stream can be **consumed only
 once**: chaining a transformation claims the stream, and consuming it a second time
-throws synchronously instead of silently producing nothing.
+fails instead of silently producing nothing. Transformations and `Merge` throw
+synchronously; promise-returning consumers (`toArray`, `forEach`, `addWritingStream`)
+reject, so `.catch()` and `await` handle it like any other failure.
 
 ### map
 
