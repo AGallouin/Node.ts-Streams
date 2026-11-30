@@ -1,6 +1,6 @@
 {
   "name": "node.ts-streams",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Typed, chainable wrapper around Node object-mode streams: backpressure, concurrency-controlled map, merge, split, batching and async iteration",
   "keywords": [
     "stream",

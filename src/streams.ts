@@ -12,7 +12,8 @@ type ExtractValue<T extends Array<Stream<any>>> = {
  *
  * A Stream can only be consumed once: chaining a transformation (map, filter, ...) or a
  * terminal operation (toArray, forEach, for await...of, ...) claims it. Consuming it a second
- * time throws synchronously instead of silently producing no data.
+ * time fails instead of silently producing no data: transformations and Merge throw
+ * synchronously, promise-returning operations (toArray, forEach, addWritingStream) reject.
  *
  * @access public
  */
@@ -741,12 +742,14 @@ export class Stream<T> {
    * encountered an error or if the next() function has been called with an error as a param, it
    * will reject the promise instead.
    */
-  addWritingStream(
+  async addWritingStream(
     callbackfn: (chunk: T, encoding: BufferEncoding, next: (error?: Error | null) => void) => void
   ): Promise<void> {
+    // async: a second consumption rejects like any other failure instead of throwing
+    // synchronously. The claim itself still happens synchronously, at call time.
     const pending = this.claimForConsumption();
     if (pending) {
-      return Promise.reject(pending);
+      throw pending;
     }
     return this.writeInto(callbackfn);
   }
@@ -798,16 +801,19 @@ export class Stream<T> {
    *
    * @returns {Promise<Array<T>>}
    */
-  toArray(): Promise<Array<T>> {
+  async toArray(): Promise<Array<T>> {
+    // async: a second consumption rejects like any other failure instead of throwing
+    // synchronously. The claim itself still happens synchronously, at call time.
     const pending = this.claimForConsumption();
     if (pending) {
-      return Promise.reject(pending);
+      throw pending;
     }
 
     const acc: Array<T> = [];
-    return this.writeInto((chunk, _, next) => {
+    await this.writeInto((chunk, _, next) => {
       acc.push(chunk);
       next();
-    }).then(() => acc);
+    });
+    return acc;
   }
 }
